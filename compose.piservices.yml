@@ -1,0 +1,42 @@
+# Used only on piservices:  docker compose -f docker-compose.yml -f compose.piservices.yml ...
+# Joins the frontend to the shared gateway's network, and adds a one-off "migrate" service.
+services:
+  frontend:
+    networks:
+      - default
+      - piservices-proxy
+
+  # Copies the old calendar and recipes data in. Reads the old data only.
+  #   docker compose -f docker-compose.yml -f compose.piservices.yml run --rm migrate            # dry run
+  #   docker compose -f docker-compose.yml -f compose.piservices.yml run --rm migrate --apply
+  migrate:
+    profiles: [migrate]
+    build:
+      context: .
+      target: backend
+    entrypoint: ["/app/.venv/bin/python", "-m", "scripts.migrate"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - MONGODB_URL=${MONGODB_URL}
+      - MONGODB_DB_NAME=${MONGODB_DB_NAME:-family_hub}
+      - CALENDAR_MONGODB_URL=${CALENDAR_MONGODB_URL}
+      - CALENDAR_MONGODB_DB_NAME=${CALENDAR_MONGODB_DB_NAME:-calendarapp}
+      - RECIPES_MONGODB_URL=${RECIPES_MONGODB_URL}
+      - RECIPES_MONGODB_DB_NAME=${RECIPES_MONGODB_DB_NAME:-recipes}
+      - RECIPES_UPLOAD_DIR=/old-uploads
+      - UPLOAD_DIR=/data/uploads
+    volumes:
+      - hub-uploads:/data/uploads
+      - old-recipes-uploads:/old-uploads:ro
+    healthcheck:
+      disable: true
+
+networks:
+  piservices-proxy:
+    external: true
+
+volumes:
+  old-recipes-uploads:
+    external: true
+    name: ${OLD_RECIPES_VOLUME:-recipes_recipes-uploads}
