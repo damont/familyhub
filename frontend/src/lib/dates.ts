@@ -30,4 +30,10 @@ export function dayName(value: string): string {
   return parseDay(value).toLocaleDateString('en-US', { weekday: 'short' })
 }
 
+/** The week a link like /calendar#week-card-2027-06-14 points at (sent in agent alerts). */
+export function linkedWeek(hash: string): string | null {
+  const match = /^#week-card-(\d{4}-\d{2}-\d{2})$/.exec(hash)
+  return match ? mondayOf(match[1]) : null
+}
+
 export const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

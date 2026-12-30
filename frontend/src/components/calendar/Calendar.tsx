@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLoad } from '../../hooks/useLoad'
-import { DAYS, addDays, dayName, iso, mondayOf, parseDay, shortDate, today } from '../../lib/dates'
+import { DAYS, addDays, dayName, iso, linkedWeek, mondayOf, parseDay, shortDate, today } from '../../lib/dates'
 import type { Settings, Week } from '../../types'
 import { btnSecondary, cardCls } from '../layout/styles'
 import { ErrorText, PageTitle } from '../layout/ui'
@@ -16,7 +16,7 @@ export default function Calendar() {
 
 function CalendarView({ settings }: { settings: Settings }) {
   const [view, setView] = useState<'weeks' | 'month'>('weeks')
-  const [from, setFrom] = useState(() => mondayOf(today()))
+  const [from, setFrom] = useState(() => linkedWeek(window.location.hash) ?? mondayOf(today()))
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [editing, setEditing] = useState<Week | null>(null)
   const [page, setPage] = useState<string | null>(null)
