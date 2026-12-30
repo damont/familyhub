@@ -3,6 +3,15 @@ from datetime import date, datetime, timedelta, timezone
 DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
+def day_name(value):
+    """"Wednesday, December 30" -> "wednesday". Anything not starting with a day is left as it is."""
+    if isinstance(value, str):
+        words = value.replace(",", " ").split()
+        if words and words[0].lower() in DAY_NAMES:
+            return words[0].lower()
+    return value
+
+
 def naive_utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
 

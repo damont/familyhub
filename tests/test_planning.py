@@ -1,3 +1,5 @@
+from api.schemas.orm.week import Week
+
 KID = {"id": "kid", "name": "Kid", "abbreviation": "K", "color": "pink"}
 
 
@@ -77,3 +79,16 @@ async def test_registration_can_be_turned_off(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "allow_registration", False)
     res = await client.post("/api/auth/register", json={"name": "a", "email": "a@example.com", "password": "password123"})
     assert res.status_code == 403
+
+
+async def test_days_written_with_a_date_still_show(authenticated_client):
+    c = authenticated_client
+    await c.put("/api/weeks/2026-12-28T00:00:00", json={"weekday_events": [
+        {"title": "Heating service", "day": "Wednesday, December 30", "time": "12-4"}]})
+    # As entries already in the database are: stored without passing through the API.
+    await Week.get_motor_collection().update_many({}, {"$set": {"weekday_events.0.day": "Wednesday, December 30"}})
+
+    week = (await c.get("/api/weeks/2026-12-28T00:00:00")).json()
+    assert week["weekday_events"][0]["day"] == "wednesday"
+    today = (await c.get("/api/today", params={"day": "2026-12-30"})).json()
+    assert [e["title"] for e in today["events"]] == ["Heating service"]

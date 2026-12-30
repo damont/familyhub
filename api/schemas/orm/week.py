@@ -1,33 +1,39 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Annotated, Optional
 
 import pymongo
 from beanie import Document
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+from api.utils.dates import day_name
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# Stored entries and agents also say "Wednesday" or "Wednesday, December 30".
+Day = Annotated[str, BeforeValidator(day_name)]
+
+
 class WeekendPlan(BaseModel):
     title: str
     description: Optional[str] = None
-    day: str  # "saturday" or "sunday"
+    day: Day  # "saturday" or "sunday"
     time: Optional[str] = None
 
 
 class WeekdayEvent(BaseModel):
     title: str
     description: Optional[str] = None
-    day: str  # "monday" .. "friday"
+    day: Day  # "monday" .. "friday"
     time: Optional[str] = None
 
 
 class SportsEvent(BaseModel):
     child_name: str
     sport: str
-    day: str
+    day: Day
     time: str
     location: str
 
