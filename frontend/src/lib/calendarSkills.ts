@@ -52,14 +52,17 @@ Authorization: Bearer <token>
 
 Do not rely on remembered endpoint paths or request shapes. Before the first operation in a session, fetch \`<base>/api/openapi.json\` and use that OpenAPI document as the source of truth. A browsable version is at \`<base>/api/agent\`.
 
-Find the week read and update operations in the schema. Dates belong to Monday-based week records. Read the target week before changing it.
+To add an event or plan, use the create-event operation (\`POST /api/events\`) with its calendar date. The server picks the week and day, leaves other entries alone, and adds nothing if the same title and time are already there.
+
+Find the week read and update operations in the schema for everything else. Dates belong to Monday-based week records. Read the target week before changing it.
 
 ## Calendar data rules
 
 - Week responses also carry \`camps\` and \`meals\` from the planners. They are read only here; change them through the camp and meal operations.
 
 - A week contains children present, weekend plans, weekday events, sports, and notes.
-- Update payload fields are optional, but sending a list replaces that entire list. To add or alter one item, first read the week, preserve unrelated entries, and send the complete merged list for that field.
+- A \`day\` in a week update is a lowercase weekday name, \`monday\` to \`sunday\`, without a date.
+- Week update fields are optional, but sending a list replaces that entire list. To alter or remove one item, or add a sport, first read the week, preserve unrelated entries, and send the complete merged list for that field.
 - Never replace notes blindly. Preserve existing text and append clearly unless the operator explicitly asks to replace it.
 - Preserve every field the request did not concern.
 - Use the operator's timezone. Ask when a date, time, child, location, or intended week is materially ambiguous.
@@ -99,11 +102,10 @@ ${sharedContract(baseUrl)}
 2. Fetch the live OpenAPI schema and identify the minimum read/update operations needed.
 3. Read the affected week or date range before planning a write.
 4. Translate the request into the existing model:
-   - Monday–Friday activities are weekday events.
-   - Saturday/Sunday activities are weekend plans.
+   - Events and plans with a date are added one at a time with the create-event operation.
    - Child-specific athletic activities are sports when child, sport, day, time, and location are known; ask for missing required values.
    - Free-form context belongs in notes.
-5. For additions, merge with the existing list or notes. For edits/removals, identify the exact existing item; ask if multiple items match.
+5. For new sports or notes, merge with the existing list or notes. For edits/removals, identify the exact existing item; ask if multiple items match.
 6. If the request is clear and explicitly asks for a change, perform it. Ask for confirmation before destructive changes, bulk changes, or when an assumption would materially affect the result.
 7. Re-read the week and report a concise summary with the resolved date.
 
@@ -155,7 +157,7 @@ ${sharedContract(baseUrl)}
 5. Fetch the live Calendar App OpenAPI schema, then read each affected week.
 6. Compare proposed items with existing entries and with other messages in the same thread. Prefer the newest explicit update; recognize cancellations and reschedules. Never duplicate an equivalent event.
 7. Present a concise preview before writing unless the operator explicitly requested the exact write or previously approved this automation's rules. Always require confirmation for cancellations, removals, conflicting messages, or more than five changes.
-8. Merge approved items while preserving unrelated list entries and notes.
+8. Add approved events with the create-event operation. For other changes, merge while preserving unrelated list entries and notes.
 9. Re-read every changed week and report what was added, changed, skipped as duplicate, or left unresolved. Cite email subjects or senders, but never expose tokens or unnecessary private content.
 
 ## Suggested recurring setup

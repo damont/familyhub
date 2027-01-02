@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from api.config import get_settings
-from api.routes import auth, camps, family, imports, meals, photos, recipes, settings, today, trips, weeks
+from api.routes import auth, camps, events, family, imports, meals, photos, recipes, settings, today, trips, weeks
 from api.services.events import close_events, init_events
 from api.schemas.orm.camp import Camp, CampWeek
 from api.schemas.orm.family import Family
@@ -51,6 +51,7 @@ app = FastAPI(
     description=(
         "A family's calendar, recipes, meal plan, summer camps and trips. Used by the web app and by AI agents. "
         "Data is shared by everyone in the signed-in user's family. Weeks start on Monday; dates are YYYY-MM-DD. "
+        "To add to the calendar, POST /api/events with a date. "
         "Agents read recipe photo imports from /api/imports?status=queued and send the recipe back."
     ),
     version="0.1.0",
@@ -69,7 +70,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
-for module, prefix in [(today, "today"), (family, "family"), (settings, "settings"), (weeks, "weeks"),
+for module, prefix in [(today, "today"), (family, "family"), (settings, "settings"), (weeks, "weeks"), (events, "events"),
                        (camps, "camps"), (meals, "meals"), (trips, "trips")]:
     app.include_router(module.router, prefix=f"/api/{prefix}", tags=[prefix])
 app.include_router(recipes.router, prefix="/api/recipes", tags=["recipes"])

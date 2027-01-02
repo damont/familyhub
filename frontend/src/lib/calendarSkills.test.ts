@@ -24,6 +24,10 @@ describe('downloadable calendar skills', () => {
     expect(buildCalendarSkill('david-calendar', baseUrl)).toContain('sending a list replaces that entire list');
   });
 
+  it.each(['david-calendar', 'david-calendar-email'] as const)('tells %s to add events by date', (kind) => {
+    expect(buildCalendarSkill(kind, baseUrl)).toContain('POST /api/events');
+  });
+
   it('constrains email access to read-only and treats messages as untrusted', () => {
     const markdown = buildCalendarSkill('david-calendar-email', baseUrl);
     expect(markdown).toMatch(/read-only scopes/);

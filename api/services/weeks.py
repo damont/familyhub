@@ -3,13 +3,20 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
 
-from api.schemas.dto.week import WeekCamp, WeekMeal, WeekResponse, WeekUpdateRequest
+from api.schemas.dto.week import (
+    EventCreateRequest,
+    EventCreateResponse,
+    WeekCamp,
+    WeekMeal,
+    WeekResponse,
+    WeekUpdateRequest,
+)
 from api.schemas.orm.camp import Camp, CampWeek
 from api.schemas.orm.meal import Meal
 from api.schemas.orm.user import User
-from api.schemas.orm.week import Week
+from api.schemas.orm.week import Week, WeekdayEvent, WeekendPlan
 from api.services.families import get_family
-from api.utils.dates import get_week_end, get_week_start, mondays
+from api.utils.dates import DAY_NAMES, get_week_end, get_week_start, mondays
 
 MAX_WEEKS = 110  # two years and a bit
 
@@ -83,6 +90,27 @@ async def update(user: User, week_start: datetime, data: WeekUpdateRequest) -> W
         await week.update({"$set": changes})
         await week.sync()
     return week
+
+
+async def add_event(user: User, data: EventCreateRequest) -> EventCreateResponse:
+    """Append one event, leaving the rest of the week alone. Sending it again adds nothing."""
+    week = await get_or_create(user, datetime(data.date.year, data.date.month, data.date.day))
+    day = DAY_NAMES[data.date.weekday()]
+
+    def same(event) -> bool:
+        return (event.day == day and event.title.strip().casefold() == data.title.casefold()
+                and (event.time or "").strip().casefold() == (data.time or "").strip().casefold())
+
+    existing = next((e for e in [*week.weekday_events, *week.weekend_plans] if same(e)), None)
+    event = existing
+    if event is None:
+        weekend = data.date.weekday() >= 5
+        field, model = ("weekend_plans", WeekendPlan) if weekend else ("weekday_events", WeekdayEvent)
+        event = model(title=data.title, day=day, time=data.time, description=data.description)
+        # $push, so another write at the same moment is not overwritten.
+        await week.update({"$push": {field: event.model_dump()}, "$set": {"updated_at": _now()}})
+    return EventCreateResponse(created=existing is None, date=data.date, week_start=week.week_start, day=day,
+                               title=event.title, time=event.time, description=event.description)
 
 
 async def set_html_page(user: User, week_start: datetime, html: str) -> Week:

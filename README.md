@@ -11,6 +11,7 @@ People (`users`) belong to a **family**. Calendar weeks, recipes, meals, camps a
 | Area | API | Notes |
 |---|---|---|
 | Calendar | `/api/weeks`, `/api/settings` | Same paths as the old calendar app. Responses also carry that week's camps and dinners. |
+| Events | `/api/events` | Add one event by date. |
 | Recipes | `/api/recipes`, `/api/imports`, `/api/photos` | Same paths as the old recipes app. Links are read from page data; photos by a vision model (`LLM_API_KEY`) or by an agent from the queue. |
 | Meals | `/api/meals`, `/api/meals/shopping` | One dinner per day; the list is built from planned recipes. |
 | Camps | `/api/camps`, `/api/camps/plan`, `/api/camps/weeks` | Each child's summer by week, gaps, cost, deadlines. |

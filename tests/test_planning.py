@@ -1,3 +1,5 @@
+import pytest
+
 from api.schemas.orm.week import Week
 
 KID = {"id": "kid", "name": "Kid", "abbreviation": "K", "color": "pink"}
@@ -92,3 +94,28 @@ async def test_days_written_with_a_date_still_show(authenticated_client):
     assert week["weekday_events"][0]["day"] == "wednesday"
     today = (await c.get("/api/today", params={"day": "2026-12-30"})).json()
     assert [e["title"] for e in today["events"]] == ["Heating service"]
+
+
+async def test_add_event_by_date_appends_without_replacing(authenticated_client, other_client):
+    c = authenticated_client
+    await c.put("/api/weeks/2026-12-28T00:00:00", json={"weekday_events": [{"title": "School", "day": "monday"}]})
+    body = {"date": "2026-12-30", "title": "Heating service", "time": "12-4"}
+    first = (await c.post("/api/events", json=body)).json()
+    assert first["created"] and first["day"] == "wednesday" and first["week_start"].startswith("2026-12-28")
+    assert (await c.post("/api/events", json=body)).json()["created"] is False
+    await c.post("/api/events", json={"date": "2027-01-02", "title": "Clines"})  # a Saturday, across the new year
+
+    week = (await c.get("/api/weeks/2026-12-28T00:00:00")).json()
+    assert [e["title"] for e in week["weekday_events"]] == ["School", "Heating service"]
+    assert [(p["title"], p["day"]) for p in week["weekend_plans"]] == [("Clines", "saturday")]
+    assert (await other_client.get("/api/weeks/2026-12-28T00:00:00")).json()["weekday_events"] == []
+
+    for bad in ({"date": "2026-12-30", "title": " "}, {"title": "No date"}, {**body, "day": "friday"}):
+        assert (await c.post("/api/events", json=bad)).status_code == 422
+
+
+@pytest.mark.parametrize("day", ["2026-12-30", "tomorrow", ""])
+async def test_week_update_refuses_a_day_that_would_not_show(authenticated_client, day):
+    for field in ("weekday_events", "weekend_plans"):
+        res = await authenticated_client.put("/api/weeks/2026-12-28T00:00:00", json={field: [{"title": "x", "day": day}]})
+        assert res.status_code == 422 and "wednesday" in res.text
